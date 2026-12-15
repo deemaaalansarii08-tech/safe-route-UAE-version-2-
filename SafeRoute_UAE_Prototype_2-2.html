@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeRoute UAE – Prototype 2</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#07111d;--panel:#142536;--panel2:#1b3043;--line:#31475a;--text:#f4f7fb;--muted:#aab8c7;--red:#ef4444;--green:#20c56b;--blue:#1688ff;--gold:#f6bd4b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111d,#0d1b2a 55%,#101c29);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:20px}
+.app{max-width:430px;margin:auto;background:#0b1724;border:1px solid #2a4053;border-radius:34px;overflow:hidden;box-shadow:0 25px 70px #0009;min-height:850px;position:relative}
+.status{height:42px;padding:12px 24px 0;display:flex;justify-content:space-between;font-size:12px;color:#dce7f3}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 16px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(145deg,#1e9bff,#1262b8);display:grid;place-items:center;font-size:22px}.brand b{font-size:18px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.iconbtn{border:1px solid var(--line);background:#17293a;color:white;border-radius:13px;padding:10px;font-size:18px}
+main{padding:0 16px 95px}.screen{display:none}.screen.active{display:block}
+h1{font-size:24px;margin:8px 0 5px}h2{font-size:18px;margin:0 0 12px}p{color:var(--muted);line-height:1.45;font-size:13px;margin:4px 0 14px}
+.search{background:#1a2b3c;border:1px solid #385066;border-radius:16px;padding:14px;margin:16px 0;display:flex;gap:10px;align-items:center}.search input{background:transparent;border:0;outline:0;color:white;width:100%;font-size:14px}
+.primary,.secondary{width:100%;border:0;border-radius:15px;padding:15px;font-size:15px;font-weight:700;color:white;background:var(--green);cursor:pointer;margin:5px 0}.secondary{background:#1d3348;border:1px solid #40586e;font-weight:600}.tile{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(120deg,#1b3044,#142638);border:1px solid #2d4358;border-radius:17px;margin:10px 0;cursor:pointer}.tile .ico{width:42px;height:42px;border-radius:13px;background:#253e55;display:grid;place-items:center;font-size:21px}.tile b{font-size:14px}.tile small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.arrow{margin-left:auto;color:#9fb3c7;font-size:20px}
+.hero{height:220px;border-radius:22px;overflow:hidden;position:relative;margin:8px 0 16px;background:linear-gradient(180deg,#16334a55,#06111ddd),url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=80') center/cover}.heroText{position:absolute;bottom:18px;left:18px}.heroText strong{font-size:20px}.heroText span{display:block;color:#d2deea;font-size:12px;margin-top:5px}
+.map{height:360px;border-radius:22px;overflow:hidden;position:relative;background:#172635;border:1px solid #385168;isolation:isolate}
+#realMap{height:100%;width:100%;background:#172635}
+.maplabel{position:absolute;z-index:500;top:12px;left:12px;background:#102334e8;border:1px solid #40586e;padding:9px 12px;border-radius:12px;font-size:11px;pointer-events:none;box-shadow:0 3px 14px #0006}
+.leaflet-container{font:12px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.leaflet-control-attribution{font-size:9px!important;background:#0c1b2acc!important;color:#c4d1dd!important}
+.leaflet-control-attribution a{color:#8fc5ff!important}
+.leaflet-control-zoom a{background:#14283a!important;color:#fff!important;border-color:#3b5267!important}
+.map-pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid white;box-shadow:0 3px 12px #0008;font-size:14px;color:white}
+.map-pin span{transform:rotate(45deg)}
+.flood-pin{background:#e53f50}.start-pin{background:#1688ff}.end-pin{background:#20a96a}
+.map-note{font-size:10px;color:#b7c6d4;margin-top:7px}
+.voice-panel{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#1b3043,#132536);border:1px solid #31495e;border-radius:17px;padding:13px 14px;margin:12px 0}
+.voice-panel .voice-icon{width:40px;height:40px;border-radius:13px;background:#253e55;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.voice-panel .voice-copy{flex:1}.voice-panel b{font-size:13px}.voice-panel small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.voice-toggle{appearance:none;width:44px;height:25px;border-radius:20px;background:#53677a;position:relative;cursor:pointer;flex-shrink:0;transition:.2s}
+.voice-toggle:checked{background:#20c56b}.voice-toggle:before{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:white;top:3px;left:3px;transition:.2s}
+.voice-toggle:checked:before{left:22px}
+.voice-test{width:100%;border:1px solid #3d627c;background:#1a354b;color:#eaf4fc;border-radius:13px;padding:11px;font-weight:650;margin:0 0 8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:12px 2px;color:#c3d0dc;font-size:11px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.routecard,.alert,.report,.info{background:linear-gradient(120deg,#1b3043,#132536);border:1px solid #31495e;border-radius:17px;padding:15px;margin:11px 0}.routecard{display:flex;align-items:center;gap:10px}.routecard .time{font-size:20px;font-weight:800}.routecard small{color:var(--muted)}.routecard button{margin-left:auto;background:var(--green);border:0;color:#fff;border-radius:12px;padding:11px 14px;font-weight:700}
+.alert{display:flex;gap:12px;align-items:center}.alert .symbol{font-size:24px}.alert.red{border-color:#a93845;background:linear-gradient(110deg,#612d39,#342431)}.alert.amber{border-color:#80642e}.alert b{font-size:14px}.alert small{display:block;color:#d1d9e2;margin-top:4px;font-size:11px}
+.nav{position:absolute;bottom:0;left:0;right:0;background:#0c1b2aee;border-top:1px solid #2d4358;display:flex;justify-content:space-around;padding:11px 6px 16px;backdrop-filter:blur(15px)}.nav button{border:0;background:none;color:#92a6b9;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}.nav button span{font-size:19px}.nav button.active{color:#42d989}
+.back{border:0;background:none;color:#dce8f4;font-size:14px;padding:8px 0 12px;cursor:pointer}
+.reporthead{display:flex;justify-content:space-between;align-items:center}.tag{font-size:10px;border-radius:20px;padding:5px 9px;background:#24445c;color:#cce5f7}.tag.red{background:#622c37;color:#ffc6cb}.tag.green{background:#174b38;color:#9ef2c1}
+button{cursor:pointer}input,textarea{font-family:inherit}.field{width:100%;padding:13px;background:#0f2030;border:1px solid #385168;border-radius:12px;color:white;margin:6px 0 12px}.emergency{background:linear-gradient(130deg,#672a35,#2b1c29);border:1px solid #e34d5d;border-radius:20px;padding:20px;text-align:center}.emergency .big{font-size:48px}.emergency button{background:#ed4858;color:white;border:0;border-radius:14px;padding:14px 22px;font-weight:800}
+@media(min-width:600px){body{padding:28px}.app{min-height:850px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="status"><span>10:24</span><span>▮▮ ◉ ▰</span></div>
+ <header><div class="brand"><div class="logo">⌖</div><div><b>SafeRoute UAE</b><small>Safer roads during heavy rain</small></div></div><button class="iconbtn" onclick="go('alerts')" aria-label="Alerts">♧</button></header>
+ <main>
+  <section id="home" class="screen active">
+   <div class="hero"><div class="heroText"><strong>Drive safer in heavy rain.</strong><span>Find safer roads. Stay informed. Get home safely.</span></div></div>
+   <h1>Where are you going?</h1><p>Check road conditions before you start your journey.</p>
+   <div class="search"><span>📍</span><input id="destination" placeholder="Enter your destination" value="Zayed University – Abu Dhabi"></div>
+   <button class="primary" onclick="go('map')">➤ &nbsp; Find a Safe Route</button>
+   <div class="tile" onclick="go('alerts')"><div class="ico">⚠️</div><div><b>Live Flood Alerts</b><small>Flood warnings and road closures</small></div><span class="arrow">›</span></div>
+   <div class="tile" onclick="go('reports')"><div class="ico">📷</div><div><b>Driver Reports</b><small>Community road condition updates</small></div><span class="arrow">›</span></div>
+   <div class="tile" onclick="go('emergency')"><div class="ico">🆘</div><div><b>Emergency Assistance</b><small>Quick access to emergency help</small></div><span class="arrow">›</span></div>
+  </section>
+  <section id="map" class="screen">
+   <button class="back" onclick="go('home')">‹ &nbsp; Home</button><h1>Live Road Map</h1><p>Road conditions around Abu Dhabi. Demo map and sample reports.</p>
+   <div class="map"><div id="realMap" role="img" aria-label="Map of Abu Dhabi with sample flood hazard markers and safer route overlays"><div id="mapFallback" style="padding:22px;color:#dce8f4;font-size:13px">Loading Abu Dhabi map… If this message stays here, check your internet connection and reload.</div></div><div class="maplabel">📍 Abu Dhabi · Map preview</div></div>
+   <div class="map-note">Map tiles © OpenStreetMap contributors · Sample flood markers and routes for the prototype.</div><div class="legend"><span><i class="dot" style="background:#ef4444"></i>Flooded / closed</span><span><i class="dot" style="background:#20c56b"></i>Safer alternative</span><span><i class="dot" style="background:#1688ff"></i>Your route</span></div>
+   <div class="voice-panel"><div class="voice-icon">🔊</div><div class="voice-copy"><b>Voice Alerts</b><small id="voiceStatus">Spoken flood and road warnings are enabled</small></div><input id="mapVoiceToggle" class="voice-toggle" type="checkbox" checked aria-label="Enable voice alerts" onchange="setVoiceAlerts(this.checked)"></div>
+   <button class="voice-test" onclick="testVoiceAlert()">▶ &nbsp; Test voice alert</button>
+   <button class="primary" onclick="go('routes')">Compare Alternative Routes →</button><button class="secondary" onclick="go('alerts')">View Flood Alerts</button>
+  </section>
+  <section id="routes" class="screen">
+   <button class="back" onclick="go('map')">‹ &nbsp; Live Road Map</button><h1>Alternative Routes</h1><p>Compare travel times and road conditions before choosing.</p>
+   <div class="routecard"><div><div class="time">23 min <small>(18 km)</small></div><small>+6 min than usual · Avoids 2 flooded roads</small><div class="tag green">Recommended safer route</div></div><button onclick="startNav()">Start</button></div>
+   <div class="routecard"><div><div class="time">19 min <small>(15 km)</small></div><small>Usual route · Flood warning ahead</small><div class="tag red">Flood risk</div></div><button style="background:#52677b" onclick="showNotice('This route has a flood warning. Choose the recommended safer route.')">Details</button></div>
+   <div class="routecard"><div><div class="time">28 min <small>(21 km)</small></div><small>+11 min · Avoids reported flood areas</small><div class="tag green">Alternative route</div></div><button onclick="startNav()">Start</button></div>
+   <div id="navmsg" class="info" style="display:none">🧭 Navigation started. Follow the highlighted safer route and watch for updated alerts.</div>
+   <button class="secondary" onclick="go('map')">Back to Map</button>
+  </section>
+  <section id="alerts" class="screen">
+   <button class="back" onclick="go('home')">‹ &nbsp; Home</button><h1>Flood Alerts</h1><p>Sample notifications for the Prototype 2 demonstration.</p>
+   <div class="alert red"><div class="symbol">⚠️</div><div><b>Flooded Roads Ahead</b><small>Al Bateen St. is partially closed due to heavy rain.</small><small>Updated 1 min ago · High risk</small></div></div>
+   <div class="alert amber"><div class="symbol">🌧️</div><div><b>Heavy Rain Warning</b><small>Reduced visibility and water accumulation reported in low-lying areas.</small><small>Updated 4 min ago · Caution</small></div></div>
+   <div class="alert"><div class="symbol">🚧</div><div><b>Road Closure Notice</b><small>Use an alternative route and follow official instructions.</small><small>Updated 8 min ago</small></div></div>
+   <button class="secondary" onclick="go('map')">View affected roads on map</button>
+  </section>
+  <section id="reports" class="screen">
+   <button class="back" onclick="go('home')">‹ &nbsp; Home</button><h1>Driver Reports</h1><p>Community reports help other drivers understand road conditions.</p>
+   <div id="reportsList"><div class="report"><div class="reporthead"><b>Flooding near Al Khaleej St.</b><span class="tag red">Flooded</span></div><small>📍 Abu Dhabi · Reported 3 min ago</small><p>Water covering part of the right lane. Drive carefully and avoid if possible.</p><div style="font-size:12px">📷 Photo attached (sample)</div></div>
+   <div class="report"><div class="reporthead"><b>Road clear near Zayed University</b><span class="tag green">Clear</span></div><small>📍 Abu Dhabi · Reported 12 min ago</small><p>No standing water noticed on this road.</p></div></div>
+   <h2 style="margin-top:20px">Submit a road report</h2><label style="font-size:12px;color:#b6c5d3">Location</label><input class="field" id="reportLoc" placeholder="e.g. Al Bateen Street"><label style="font-size:12px;color:#b6c5d3">Road condition</label><select class="field" id="condition"><option>Flooded</option><option>Road closed</option><option>Heavy rain</option><option>Road clear</option></select><textarea class="field" id="reportText" rows="3" placeholder="Describe what you see..."></textarea><button class="primary" onclick="submitReport()">Submit report</button>
+  </section>
+  <section id="emergency" class="screen">
+   <button class="back" onclick="go('home')">‹ &nbsp; Home</button><h1>Emergency Assistance</h1><p>If you are in immediate danger, contact UAE emergency services directly.</p>
+   <div class="emergency"><div class="big">🆘</div><h2>Need urgent help?</h2><p>Move to a safe place if possible. Do not drive through floodwater.</p><button onclick="showNotice('In the UAE, call 999 for police or 998 for ambulance. This demo does not place calls.')">Emergency contacts</button></div>
+   <div class="info"><b>Safety reminders</b><p>• Never enter a flooded road.<br>• Follow official authority instructions.<br>• Share your location with someone you trust.<br>• If your vehicle is trapped, seek a safe exit and call for help.</p></div>
+   <button class="secondary" onclick="go('alerts')">Check latest alerts</button>
+  </section>
+  <section id="settings" class="screen">
+   <button class="back" onclick="go('home')">‹ &nbsp; Home</button><h1>Settings</h1><p>Choose how SafeRoute UAE keeps you informed.</p>
+   <div class="tile"><div class="ico">🔊</div><div><b>Voice Alerts</b><small>Spoken warnings during navigation</small></div><input type="checkbox" checked style="margin-left:auto;accent-color:#20c56b;width:20px;height:20px"></div>
+   <div class="tile"><div class="ico">🔔</div><div><b>Flood Notifications</b><small>Receive alerts about nearby hazards</small></div><input type="checkbox" checked style="margin-left:auto;accent-color:#20c56b;width:20px;height:20px"></div>
+   <div class="tile"><div class="ico">📍</div><div><b>Location Access</b><small>Use location to suggest safer routes</small></div><input type="checkbox" checked style="margin-left:auto;accent-color:#20c56b;width:20px;height:20px"></div>
+   <div class="info">Prototype 2 · Interactive demonstration. Map, route times and alerts are sample content, not live navigation or verified road conditions.</div>
+  </section>
+ </main>
+ <nav class="nav"><button class="active" data-screen="home" onclick="go('home')"><span>⌂</span>Home</button><button data-screen="map" onclick="go('map')"><span>🗺</span>Map</button><button data-screen="routes" onclick="go('routes')"><span>➤</span>Routes</button><button data-screen="alerts" onclick="go('alerts')"><span>⚠</span>Alerts</button><button data-screen="settings" onclick="go('settings')"><span>⚙</span>Settings</button></nav>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+let mapInstance=null;
+let voiceAlertsEnabled=true;
+function setVoiceAlerts(enabled){
+ voiceAlertsEnabled=enabled;
+ const status=document.getElementById('voiceStatus');
+ if(status) status.textContent=enabled?'Spoken flood and road warnings are enabled':'Voice alerts are turned off';
+ if(!enabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function speakVoiceAlert(message){
+ if(!voiceAlertsEnabled) return;
+ if(!('speechSynthesis' in window)){alert('Voice alerts are not supported in this browser.');return}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(message);
+ utterance.lang='en-US';utterance.rate=0.92;
+ window.speechSynthesis.speak(utterance);
+}
+function testVoiceAlert(){
+ if(!voiceAlertsEnabled){alert('Turn on Voice Alerts first.');return}
+ speakVoiceAlert('SafeRoute UAE warning. Flooded road reported ahead near Al Bateen Street. Please follow the safer alternative route.');
+}
+function makeMap(){
+ if(mapInstance || !window.L) return;
+ const fallback=document.getElementById("mapFallback"); if(fallback) fallback.remove();
+ const map=L.map('realMap',{zoomControl:true,scrollWheelZoom:false}).setView([24.4539,54.3773],12);
+ mapInstance=map;
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ const floodIcon=L.divIcon({className:'',html:'<div class="map-pin flood-pin"><span>⚠</span></div>',iconSize:[28,34],iconAnchor:[14,30]});
+ const startIcon=L.divIcon({className:'',html:'<div class="map-pin start-pin"><span>●</span></div>',iconSize:[28,34],iconAnchor:[14,30]});
+ const endIcon=L.divIcon({className:'',html:'<div class="map-pin end-pin"><span>★</span></div>',iconSize:[28,34],iconAnchor:[14,30]});
+ const start=[24.4539,54.3773], destination=[24.4202,54.6151];
+ const safer=[[24.4539,54.3773],[24.4480,54.4050],[24.4390,54.4350],[24.4310,54.4700],[24.4250,54.5100],[24.4202,54.6151]];
+ const usual=[[24.4539,54.3773],[24.4510,54.4200],[24.4470,54.4600],[24.4380,54.5000],[24.4300,54.5600],[24.4202,54.6151]];
+ L.polyline(usual,{color:'#ef4657',weight:7,opacity:.85,dashArray:'9 9',lineCap:'round'}).addTo(map).bindPopup('Usual route · Flood warning reported');
+ L.polyline(safer,{color:'#20c56b',weight:8,opacity:1,lineCap:'round'}).addTo(map).bindPopup('Suggested safer alternative route');
+ L.marker(start,{icon:startIcon}).addTo(map).bindPopup('Your location · Demo');
+ L.marker(destination,{icon:endIcon}).addTo(map).bindPopup('Zayed University · Destination');
+ [[24.4460,54.4250,'Flooded road reported'],[24.4380,54.4740,'Road closure warning'],[24.4300,54.5230,'Water accumulation reported']].forEach(([lat,lng,label])=>L.marker([lat,lng],{icon:floodIcon}).addTo(map).bindPopup(label));
+ setTimeout(()=>map.invalidateSize(),150);
+}
+window.addEventListener("load",()=>{if(document.getElementById("map").classList.contains("active"))makeMap()});
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));if(id==='map'){setTimeout(()=>{makeMap();if(mapInstance)mapInstance.invalidateSize()},80)}}
+function showNotice(t){alert(t)}
+function startNav(){document.getElementById('navmsg').style.display='block';}
+function submitReport(){let loc=document.getElementById('reportLoc').value.trim(),cond=document.getElementById('condition').value,desc=document.getElementById('reportText').value.trim();if(!loc||!desc){alert('Please enter a location and a short description.');return}let d=document.createElement('div');d.className='report';d.innerHTML='<div class="reporthead"><b></b><span class="tag"></span></div><small>📍 '+loc+' · Just now</small><p></p>';d.querySelector('b').textContent=cond+' near '+loc;d.querySelector('.tag').textContent=cond;d.querySelector('.tag').classList.add(cond==='Flooded'||cond==='Road closed'?'red':'green');d.querySelector('p').textContent=desc;document.getElementById('reportsList').prepend(d);document.getElementById('reportLoc').value='';document.getElementById('reportText').value='';alert('Your sample report has been added.')}
+</script>
+</body></html>
